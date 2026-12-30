@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<title>CINECAM PRO — Web Camera</title>
+<style>
+:root{--bg:#080a0f;--panel:#11151e;--line:#27303e;--gold:#d9ad62;--muted:#9aa4b3;--white:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#18202b 0,#080a0f 55%);color:var(--white);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+.app{max-width:900px;margin:auto;padding:18px 14px 34px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px}.lens{width:42px;height:42px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 20px #d9ad6233}.lens:after{content:"";width:17px;height:17px;border:2px solid var(--gold);border-radius:50%}
+h1{font-size:18px;letter-spacing:1.4px;margin:0}.sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px}.status{font-size:11px;color:var(--gold);border:1px solid #6c5532;border-radius:30px;padding:8px 11px}
+.stage{position:relative;background:#000;border:1px solid #303846;border-radius:18px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;box-shadow:0 16px 45px #0008}
+video{width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(1)}video.mirror{transform:scaleX(-1)}
+.placeholder{text-align:center;padding:24px;color:#aeb7c4}.placeholder .big{font-size:42px;margin-bottom:12px}.placeholder p{font-size:13px;line-height:1.9}
+.overlay{position:absolute;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 5px #000}
+.ovtop,.ovbottom{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:1px}.rec{display:none;color:#ff5d62}.rec.on{display:inline}
+.gridlines{position:absolute;inset:0;pointer-events:none;opacity:.24;background:linear-gradient(90deg,transparent 33.1%,#fff 33.3%,transparent 33.5%,transparent 66.4%,#fff 66.6%,transparent 66.8%),linear-gradient(0deg,transparent 33.1%,#fff 33.3%,transparent 33.5%,transparent 66.4%,#fff 66.6%,transparent 66.8%)}
+.panel{background:linear-gradient(145deg,#141a24,#0e1219);border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:13px}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.row.space{justify-content:space-between}.label{font-size:11px;color:var(--muted);margin-bottom:9px}
+button,select{font:inherit}button{border:1px solid #354052;background:#1a2230;color:var(--white);border-radius:11px;padding:11px 13px;font-size:12px;cursor:pointer;transition:.15s}button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--gold);color:#16120b;border-color:var(--gold);font-weight:bold}.danger{border-color:#7b333b;color:#ff9ca2}.active{border-color:var(--gold);color:var(--gold);background:#302719}.round{width:48px;height:48px;border-radius:50%;font-size:18px;padding:0}.shutter{width:66px;height:66px;border-radius:50%;border:4px solid #e8edf5;background:#fff;padding:5px}.shutter span{display:block;background:var(--gold);height:100%;width:100%;border-radius:50%}.shutter.video span{background:#d74b54;border-radius:8px}
+.controls{display:flex;justify-content:center;align-items:center;gap:18px;padding:6px}.small{font-size:10px;color:var(--muted);text-align:center;margin-top:5px}.select{background:#151c27;color:#fff;border:1px solid #344052;border-radius:10px;padding:10px;min-width:130px}
+.filters{display:flex;gap:8px;overflow:auto;padding-bottom:3px}.filter{min-width:86px;white-space:nowrap}.filter.active{background:#33291a}
+.bottom{font-size:10px;color:#778292;text-align:center;margin-top:18px;line-height:1.8}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#202a38;border:1px solid #46566b;border-radius:12px;padding:12px 16px;font-size:12px;z-index:5;max-width:90%;display:none}.toast.show{display:block}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin-top:10px}.thumb{position:relative;aspect-ratio:1;background:#050608;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.thumb img,.thumb video{display:block;width:100%;height:100%;object-fit:cover}.thumb a{position:absolute;inset:auto 4px 4px;background:#000b;color:#fff;text-align:center;padding:5px;border-radius:6px;font-size:10px;text-decoration:none}
+@media(min-width:700px){.app{padding-top:28px}.stage{aspect-ratio:16/10}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="lens"></div><div><h1>CINECAM PRO</h1><div class="sub">CINEMATIC WEB CAMERA</div></div></div>
+ <div class="status" id="status">● CAMERA OFFLINE</div>
+</header>
+<section class="stage">
+ <video id="preview" autoplay playsinline muted></video>
+ <div class="placeholder" id="placeholder"><div class="big">◉</div><b>آماده ثبت لحظه‌ها</b><p>برای شروع، دسترسی دوربین را فعال کن.<br>در صورت باز نشدن دوربین، صفحه را با HTTPS باز کن.</p><button class="primary" id="startBtn">فعال‌سازی دوربین</button></div>
+ <div class="gridlines"></div>
+ <div class="overlay"><div class="ovtop"><span id="camLabel">CINECAM · READY</span><span class="rec" id="recLabel">● REC</span></div><div class="ovbottom"><span id="resolution">-- × --</span><span id="clock">00:00:00</span></div></div>
+</section>
+<section class="panel">
+ <div class="row space">
+  <div><div class="label">تنظیمات دوربین</div><div class="row">
+   <button id="switchBtn" disabled>⇄ تعویض دوربین</button>
+   <button id="torchBtn" disabled>☼ فلش</button>
+   <button id="gridBtn" class="active">▦ خطوط راهنما</button>
+  </div></div>
+  <div><div class="label">کیفیت تصویر</div><select class="select" id="quality"><option value="high">Full HD 1080p</option><option value="hd" selected>HD 720p</option><option value="sd">SD 480p</option></select></div>
+  <div><div class="label">سرعت تصویر</div><select class="select" id="fps"><option value="30" selected>30 FPS</option><option value="60">60 FPS</option></select></div>
+ </div>
+</section>
+<section class="panel">
+ <div class="label">فیلترهای سینمایی فیلم و عکس</div>
+ <div class="filters">
+  <button class="filter active" data-filter="none">طبیعی</button>
+  <button class="filter" data-filter="teal">Teal & Orange</button>
+  <button class="filter" data-filter="cinema">Cinematic</button>
+  <button class="filter" data-filter="noir">Film Noir</button>
+  <button class="filter" data-filter="vintage">Vintage 70s</button>
+  <button class="filter" data-filter="gold">Golden Hour</button>
+  <button class="filter" data-filter="bleach">Bleach Bypass</button>
+  <button class="filter" data-filter="moody">Moody Blue</button>
+  <button class="filter" data-filter="mono">B&W</button>
+ </div>
+ <div class="small">فیلتر انتخاب‌شده روی پیش‌نمایش، عکس و ویدئوی ضبط‌شده اعمال می‌شود.</div>
+</section>
+<section class="panel">
+ <div class="controls">
+  <div><button class="round" id="photoBtn" disabled>📷</button><div class="small">عکس</div></div>
+  <div><button class="shutter video" id="recordBtn" disabled><span></span></button><div class="small" id="recordText">شروع فیلم</div></div>
+  <div><button class="round" id="downloadBtn" disabled>↓</button><div class="small">آخرین فایل</div></div>
+ </div>
+ <div class="small" id="hint">ابتدا دوربین را فعال کن.</div>
+</section>
+<section class="panel">
+ <div class="row space"><b style="font-size:13px">گالری ثبت‌ها</b><span class="small">فایل‌ها روی دستگاه ذخیره می‌شوند</span></div>
+ <div id="gallery"></div>
+</section>
+<div class="bottom">CINECAM PRO WEB · دسترسی دوربین فقط با اجازه شما انجام می‌شود.<br>برای استفاده از دوربین، صفحه باید در HTTPS یا localhost اجرا شود.</div>
+</div>
+<div class="toast" id="toast"></div>
+<canvas id="canvas" hidden></canvas>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null, facing='environment', recorder=null, chunks=[], lastUrl=null, lastName='', torch=false, currentFilter='none', recording=false;
+const filters={
+ none:'none',
+ teal:'saturate(1.28) contrast(1.12) sepia(.12) hue-rotate(145deg)',
+ cinema:'contrast(1.18) saturate(.82) brightness(.96)',
+ noir:'grayscale(1) contrast(1.42) brightness(.9)',
+ vintage:'sepia(.38) contrast(.92) saturate(.82) brightness(1.04)',
+ gold:'sepia(.28) saturate(1.42) contrast(1.06) brightness(1.06)',
+ bleach:'contrast(1.32) saturate(.48) brightness(1.02)',
+ moody:'saturate(.72) contrast(1.2) brightness(.88) hue-rotate(165deg)',
+ mono:'grayscale(1) contrast(1.12)'
+};
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3200)}
+function setStatus(t){$('status').textContent=t}
+function updateFilter(){ $('preview').style.filter=filters[currentFilter]; }
+function updateResolution(){const v=$('preview');if(v.videoWidth){$('resolution').textContent=v.videoWidth+' × '+v.videoHeight}}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast('این مرورگر از دسترسی دوربین پشتیبانی نمی‌کند. Chrome را به‌روز کن.');return}
+ if(!window.isSecureContext){toast('مرورگر اجازه دوربین نمی‌دهد: فایل باید از HTTPS یا localhost باز شود، نه با file://');return}
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const q=$('quality').value, fps=Number($('fps').value);
+  const sizes=q==='high'?{width:{ideal:1920},height:{ideal:1080}}:q==='hd'?{width:{ideal:1280},height:{ideal:720}}:{width:{ideal:854},height:{ideal:480}};
+  const videoConstraints={...sizes,frameRate:{ideal:fps,max:fps},facingMode:{ideal:facing}};
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:videoConstraints});
+  }catch(firstError){
+   // Some phones cannot combine the requested resolution and frame rate.
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},frameRate:{ideal:fps}}});
+  }
+  const v=$('preview');v.srcObject=stream;v.style.display='block';v.classList.toggle('mirror',facing==='user');
+  await v.play();
+  $('placeholder').style.display='none';$('camLabel').textContent=facing==='user'?'FRONT CAMERA':'REAR CAMERA';
+  setStatus('● CAMERA ACTIVE');$('switchBtn').disabled=false;$('photoBtn').disabled=false;$('recordBtn').disabled=false;
+  const track=stream.getVideoTracks()[0], settings=track.getSettings();
+  $('torchBtn').disabled=!(track.getCapabilities?.().torch);
+  $('hint').textContent=`دوربین فعال · نرخ واقعی ورودی: ${settings.frameRate||'نامشخص'} FPS · برای ۶۰ فریم، گوشی و مرورگر باید پشتیبانی کنند.`;
+  v.onloadedmetadata=updateResolution;updateResolution();
+ }catch(e){
+  let msg='فعال‌سازی دوربین ناموفق بود.';
+  if(e.name==='NotAllowedError'||e.name==='PermissionDeniedError')msg='مجوز دوربین رد شده است؛ دسترسی Camera را در تنظیمات Chrome فعال کن.';
+  else if(e.name==='NotFoundError')msg='دوربین سازگاری پیدا نشد.';
+  else if(e.name==='NotReadableError')msg='دوربین در برنامه دیگری در حال استفاده است؛ برنامه‌های دیگر را ببند.';
+  else if(e.name==='OverconstrainedError')msg='رزولوشن یا نرخ فریم درخواستی پشتیبانی نمی‌شود؛ کیفیت پایین‌تر یا ۳۰ FPS را انتخاب کن.';
+  else if(e.name==='SecurityError')msg='مرورگر به دلیل امنیتی اجازه دوربین نمی‌دهد؛ از HTTPS استفاده کن.';
+  toast(msg+' ('+e.name+')');setStatus('● CAMERA ERROR');
+ }
+}
+async function switchCamera(){facing=facing==='environment'?'user':'environment';await startCamera()}
+async function toggleTorch(){
+ const track=stream?.getVideoTracks()[0];if(!track)return;
+ try{torch=!torch;await track.applyConstraints({advanced:[{torch}]});$('torchBtn').classList.toggle('active',torch)}
+ catch(e){torch=false;toast('فلش این دوربین یا مرورگر پشتیبانی نمی‌شود.')}
+}
+function addToGallery(blob,name,type){
+ const url=URL.createObjectURL(blob);lastUrl=url;lastName=name;$('downloadBtn').disabled=false;
+ const wrap=document.createElement('div');wrap.className='thumb';
+ if(type==='video'){const v=document.createElement('video');v.src=url;v.muted=true;v.playsInline=true;wrap.append(v)}
+ else{const im=document.createElement('img');im.src=url;wrap.append(im)}
+ const a=document.createElement('a');a.href=url;a.download=name;a.textContent='ذخیره';wrap.append(a);$('gallery').prepend(wrap);
+}
+function takePhoto(){
+ const v=$('preview');if(!v.videoWidth){toast('تصویر دوربین هنوز آماده نیست.');return}
+ const c=$('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d');
+ if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}
+ ctx.filter=filters[currentFilter];ctx.drawImage(v,0,0,c.width,c.height);
+ c.toBlob(blob=>{if(!blob){toast('ساخت عکس ناموفق بود.');return}addToGallery(blob,'CINECAM_'+Date.now()+'.jpg','image');toast('عکس ثبت شد.')} ,'image/jpeg',.94)
+}
+function startRecording(){
+ if(!stream)return;
+ const v=$('preview');
+ if(!v.videoWidth){toast('تصویر دوربین هنوز آماده نیست.');return}
+ const fps=Number($('fps').value)||30;
+ const c=$('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+ const ctx=c.getContext('2d');
+ let raf=0, stopped=false;
+ const draw=()=>{
+  if(stopped)return;
+  ctx.save();
+  if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}
+  ctx.filter=filters[currentFilter]||'none';
+  ctx.drawImage(v,0,0,c.width,c.height);
+  ctx.restore();
+  raf=requestAnimationFrame(draw);
+ };
+ draw();
+ const canvasStream=c.captureStream(fps);
+ let mime='video/webm;codecs=vp9';
+ if(!MediaRecorder.isTypeSupported(mime))mime='video/webm;codecs=vp8';
+ if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';
+ try{
+  recorder=new MediaRecorder(canvasStream,MediaRecorder.isTypeSupported(mime)?{mimeType:mime,videoBitsPerSecond:Math.max(2500000,c.width*c.height*fps*.08)}:{});
+  chunks=[];
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   stopped=true;cancelAnimationFrame(raf);canvasStream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+   addToGallery(blob,'CINECAM_'+Date.now()+'.webm','video');toast('فیلم سینمایی آماده ذخیره است.');
+  };
+  recorder.start(300);recording=true;$('recordText').textContent='توقف ضبط';$('recordBtn').classList.add('active');$('recLabel').classList.add('on');setStatus('● RECORDING');
+  $('hint').textContent=`ضبط با فیلتر ${currentFilter} · خروجی درخواستی ${fps} FPS؛ نرخ واقعی به توان دوربین و گوشی بستگی دارد.`;
+ }catch(e){
+  stopped=true;cancelAnimationFrame(raf);canvasStream.getTracks().forEach(t=>t.stop());
+  toast('ضبط ویدئو در این مرورگر پشتیبانی نمی‌شود.');
+ }
+}
+function stopRecording(){if(recorder&&recording){recorder.stop();recording=false;$('recordText').textContent='شروع فیلم';$('recordBtn').classList.remove('active');$('recLabel').classList.remove('on');setStatus('● CAMERA ACTIVE')}}
+$('startBtn').onclick=startCamera;$('switchBtn').onclick=switchCamera;$('torchBtn').onclick=toggleTorch;$('photoBtn').onclick=takePhoto;
+$('recordBtn').onclick=()=>recording?stopRecording():startRecording();
+$('downloadBtn').onclick=()=>{if(!lastUrl)return;const a=document.createElement('a');a.href=lastUrl;a.download=lastName;a.click()};
+$('gridBtn').onclick=()=>{$('.gridlines').style.display=$('.gridlines').style.display==='none'?'block':'none';$('gridBtn').classList.toggle('active')};
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentFilter=b.dataset.filter;updateFilter();$('hint').textContent='فیلتر '+b.textContent+' فعال شد؛ روی عکس و فیلم ضبط‌شده هم اعمال می‌شود.'});
+$('quality').onchange=()=>{if(stream)startCamera()};$('fps').onchange=()=>{if(stream)startCamera()};
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('fa-IR',{hour12:false})},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&recording)stopRecording()});
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script>
+</body></html>
